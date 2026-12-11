@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>البيان | نظام إدارة الفصول والطلاب الذكي</title>
+    <!-- خط القاهرة وتجوال العربي الاحترافي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS لاستيراد وتصدير ملفات Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- ملف التنسيقات الخارجي -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-amber-500 selection:text-white">
+
+    <!-- منطقة الطباعة المخفية -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- نظام الإشعارات المخصص (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- نافذة التأكيد المخصصة (Custom Confirm Modal) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-500/20">
+            <h3 id="confirm-title" class="text-xl font-bold text-slate-900 dark:text-white mb-2">تأكيد الإجراء</h3>
+            <p id="confirm-message" class="text-slate-600 dark:text-slate-300 mb-6 text-sm leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-300 transition">إلغاء</button>
+                <button id="confirm-ok" class="px-5 py-2 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition">نعم، متابعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة التحميل الأولية -->
+    <div id="loading-screen" class="fixed inset-0 bg-slate-50 dark:bg-slate-950 z-50 flex flex-col items-center justify-center">
+        <div class="w-24 h-24 rounded-full p-2 bg-white shadow-xl border-2 border-amber-500 flex items-center justify-center animate-bounce mb-4">
+            <img src="logo.png" alt="شعار البيان" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-contain rounded-full">
+            <svg style="display:none;" viewBox="0 0 120 120" class="w-16 h-16">
+                <path d="M60 10 C60 10, 90 35, 90 55 C90 65, 80 72, 60 72 C40 72, 30 65, 30 55 C30 35, 60 10, 60 10 Z" fill="none" stroke="#D97706" stroke-width="3"/>
+                <path d="M25 75 Q60 65 60 95 Q60 65 95 75 L90 95 Q60 85 60 105 Q60 85 30 95 Z" fill="#D97706"/>
+                <text x="60" y="54" text-anchor="middle" font-family="Cairo" font-weight="bold" font-size="18" fill="#0F2544">البيان</text>
+            </svg>
+        </div>
+        <h2 class="text-xl font-bold text-bayan-navy dark:text-amber-400">جاري تجهيز منصة البيان...</h2>
+        <p class="text-xs text-slate-500 mt-1">Al Bayan Arabic School</p>
+        <button onclick="document.getElementById('loading-screen').classList.add('hidden'); document.getElementById('auth-screen').classList.remove('hidden');" class="mt-5 px-4 py-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition">فتح شاشة الدخول مباشرة</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. شاشة تسجيل الدخول / إنشاء حساب -->
+    <!-- ========================================== -->
+    <div id="auth-screen" class="min-h-screen hidden flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-amber-50/40 to-blue-100/50 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950/30">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl border border-amber-500/20 overflow-hidden">
+            <div class="navy-gradient p-6 text-center relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-amber-500/10 blur-xl"></div>
+                <div class="w-24 h-24 mx-auto bg-white rounded-2xl p-2 shadow-lg border-2 border-amber-400 flex items-center justify-center mb-3">
+                    <img src="logo.png" alt="شعار البيان" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-contain">
+                    <svg style="display:none;" viewBox="0 0 120 120" class="w-20 h-20">
+                        <path d="M60 8 C60 8, 92 32, 92 52 C92 64, 80 70, 60 70 C40 70, 28 64, 28 52 C28 32, 60 8, 60 8 Z" fill="none" stroke="#D97706" stroke-width="3.5"/>
+                        <path d="M22 72 Q60 60 60 92 Q60 60 98 72 L92 92 Q60 80 60 104 Q60 80 28 92 Z" fill="#D97706"/>
+                        <path d="M18 82 Q60 72 60 102 Q60 72 102 82" fill="none" stroke="#0F2544" stroke-width="3"/>
+                        <text x="60" y="52" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="19" fill="#0F2544">البيان</text>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-extrabold text-white">منصة البيان التعليمية</h1>
+                <p class="text-amber-300 text-xs font-medium mt-1">Al Bayan Arabic School • نظام إدارة الفصول والطلاب</p>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-6">
+                    <button id="tab-login" onclick="switchAuthMode('login')" class="flex-1 py-2 rounded-lg text-sm font-bold bg-white dark:bg-slate-700 text-bayan-navy dark:text-amber-400 shadow-sm transition">تسجيل الدخول</button>
+                    <button id="tab-register" onclick="switchAuthMode('register')" class="flex-1 py-2 rounded-lg text-sm font-bold text-slate-500 dark:text-slate-400 transition">حساب معلم جديد</button>
+                </div>
+
+                <form id="auth-form" class="space-y-4">
+                    <div id="register-name-group" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اسم المعلم / المعلمة</label>
+                        <input type="text" id="auth-name" placeholder="مثال: أ. عبدالرحمن المنصور" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-amber-500 focus:outline-none text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">البريد الإلكتروني</label>
+                        <input type="email" id="auth-email" required placeholder="teacher@albayan.edu" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-amber-500 focus:outline-none text-sm" dir="ltr">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">كلمة المرور</label>
+                        <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-amber-500 focus:outline-none text-sm" dir="ltr">
+                    </div>
+
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-xl gold-gradient text-white font-bold text-sm shadow-lg shadow-amber-500/25 hover:opacity-95 transition flex items-center justify-center gap-2">
+                        <span>دخول إلى المنصة</span>
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center">
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">هل ترغب بتجربة النظام فوراً ببيانات كاملة؟</p>
+                    <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 px-4 rounded-xl border-2 border-bayan-navy/20 dark:border-amber-500/30 text-bayan-navy dark:text-amber-400 font-bold text-xs hover:bg-amber-50 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                        <span>دخول تجريبي سريع (معبأ بالفصول والطلاب)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. التطبيق الرئيسي (Main App Layout) -->
+    <!-- ========================================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+        
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+        <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-bayan-navy text-white flex flex-col transition-transform duration-300 translate-x-full lg:translate-x-0 shadow-2xl">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md border border-amber-400 shrink-0">
+                        <img src="logo.png" alt="البيان" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-contain">
+                        <svg style="display:none;" viewBox="0 0 100 100" class="w-9 h-9">
+                            <path d="M50 8 C50 8, 82 30, 82 48 C82 58, 70 64, 50 64 C30 64, 18 58, 18 48 C18 30, 50 8, 50 8 Z" fill="none" stroke="#D97706" stroke-width="4"/>
+                            <path d="M18 68 Q50 58 50 85 Q50 58 82 68 L76 86 Q50 76 50 96 Q50 76 24 86 Z" fill="#D97706"/>
+                            <text x="50" y="48" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="18" fill="#0F2544">البيان</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg tracking-wide text-white leading-tight">البيان</h1>
+                        <span class="text-[11px] text-amber-400 font-medium block">إدارة الفصول الذكية</span>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-4 px-3 space-y-1"></nav>
+
+            <div class="p-4 border-t border-white/10 bg-black/20">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-10 h-10 rounded-full gold-gradient flex items-center justify-center font-bold text-white shadow">
+                        <span id="sidebar-teacher-initial">م</span>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p id="sidebar-teacher-name" class="text-sm font-bold text-white truncate">أ. معلم البيان</p>
+                        <p id="sidebar-school-name" class="text-[11px] text-amber-300/90 truncate">مدرسة البيان العربية</p>
+                    </div>
+                </div>
+                <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 text-xs font-bold flex items-center justify-center gap-2 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-amber-500/10">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="text-lg sm:text-xl font-extrabold text-bayan-navy dark:text-white">لوحة التحكم</h2>
+                        <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">نظرة شاملة على سير العملية التعليمية</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <i data-lucide="book-open" class="w-4 h-4 text-amber-600"></i>
+                        <select id="global-class-filter" onchange="onGlobalClassChange(this.value)" class="bg-transparent text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none">
+                            <option value="all">جميع الفصول</option>
+                        </select>
+                    </div>
+
+                    <button onclick="toggleLanguage()" id="lang-toggle-btn" title="Switch Language / تغيير اللغة" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-bayan-navy dark:text-amber-400 border border-amber-500/30 text-xs font-extrabold flex items-center gap-1.5 transition">
+                        <i data-lucide="globe" class="w-4 h-4 text-amber-600"></i>
+                        <span id="lang-toggle-label">EN (UK)</span>
+                    </button>
+
+                    <button onclick="toggleDarkMode()" title="تبديل الوضع الليلي" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-amber-500/15 transition">
+                        <i id="theme-icon" data-lucide="moon" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto"></main>
+        </div>
+    </div>
+
+    <!-- ملف البرمجة والمنطق الخارجي -->
+    <script type="module" src="script.js"></script>
+</body>
+</html>

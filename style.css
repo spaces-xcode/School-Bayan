@@ -1,0 +1,59 @@
+/* تنسيقات منصة البيان التعليمية */
+body {
+font-family: 'Cairo', 'Tajawal', sans-serif;
+overflow-x: hidden;
+}
+/* ألوان الهوية المخصصة */
+.bg-bayan-navy {
+background-color: #0F2544;
+}
+.text-bayan-navy {
+color: #0F2544;
+}
+.text-bayan-blue {
+color: #1E40AF;
+}
+/* تخصيص شريط التمرير */
+::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+::-webkit-scrollbar-track {
+background: transparent;
+}
+::-webkit-scrollbar-thumb {
+background: rgba(217, 119, 6, 0.35);
+border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+background: rgba(217, 119, 6, 0.65);
+}
+/* تدرجات البطاقات والأزرار الذهبية والزرقاء */
+.gold-gradient {
+background: linear-gradient(135deg, #D97706 0%, #F59E0B 50%, #B45309 100%);
+}
+.navy-gradient {
+background: linear-gradient(135deg, #0F2544 0%, #1E3A8A 100%);
+}
+/* تنسيقات الطباعة لتوليد أوراق الاختبارات وتقارير الطلاب */
+@media print {
+body * {
+visibility: hidden;
+}
+#print-area,
+#print-area * {
+visibility: visible;
+}
+#print-area {
+position: absolute;
+left: 0;
+top: 0;
+width: 100%;
+background: white !important;
+color: black !important;
+padding: 20px;
+}
+.no-print {
+display: none !important;
+}
+}
